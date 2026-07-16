@@ -1,0 +1,17 @@
+#include "serverassert.h"
+
+#include <stdio.h>
+#include <signal.h>
+
+void _serverAssert(const char *astr, const char *file, int line) {
+    fprintf(stderr, "=== ASSERTION FAILED ===");
+    fprintf(stderr, "==> %s:%d '%s' is not true", file, line, astr);
+    raise(SIGSEGV);
+}
+
+void _serverPanic(const char *file, int line, const char *msg, ...) {
+    fprintf(stderr, "--------------------------------------------------------");
+    fprintf(stderr, "!!! Software Failure. Press left mouse button to continue");
+    fprintf(stderr, "Guru Meditation: %s #%s:%d", msg, file, line);
+    abort();
+}
