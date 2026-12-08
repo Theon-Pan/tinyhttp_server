@@ -22,7 +22,7 @@ void set_options(int argc, char **argv, tinyhttpd_options *options);
 void usage(void);
 
 /* Validate the arguments parsed from command-line. */
-bool validate_options(const tinyhttpd_options *const options);
+bool validate_options(const tinyhttpd_options *options);
 
 void free_options(tinyhttpd_options *options);
 

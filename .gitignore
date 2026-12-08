@@ -1,0 +1,11 @@
+# Local VS Code settings may contain machine-specific paths.
+/.vscode/settings.json
+
+# Generated build files.
+/build/
+/src/*.o
+/src/*.d
+/src/Makefile.dep
+/src/.make-prerequisites
+/src/.make-settings
+/src/tinyhttpd2

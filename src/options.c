@@ -46,11 +46,11 @@ void set_options(int argc, char *argv[], tinyhttpd_options *options) {
 
             /* Parse the binding addresses str with seperator whitespace. */
             char *saveptr;
-            char *token = strtok_r(optarg_copy, ' ', &saveptr);
+            char *token = strtok_r(optarg_copy, " ", &saveptr);
             int count = 0;
             while (token != NULL && count < CONFIG_BINDADDR_MAX) {
                 options->bindaddr[count++] = strdup(token);
-                token = strtol_r(NULL, ' ', &saveptr);
+                token = strtok_r(NULL, " ", &saveptr);
             }
             options->bindaddr_cnt = count;
 
@@ -60,7 +60,7 @@ void set_options(int argc, char *argv[], tinyhttpd_options *options) {
             }
 
             break;
-        case 'p':
+        case 'p': {
             char *endptr;
             if (strlen(optarg) <= 0) {
                 fprintf(stderr, "The port must be specified.\n");
@@ -68,18 +68,43 @@ void set_options(int argc, char *argv[], tinyhttpd_options *options) {
                 exit(EXIT_FAILURE);
             }
             long t = strtol(optarg, &endptr, 10);
-            if (errno != 0 || (optarg == endptr) && (t <= 0 || t > 65535)) {
+            if (errno == ERANGE || errno == EINVAL || (optarg == endptr) || (t <= 0 || t > 65535)) {
                 fprintf(stderr, "Invalid option --port %s: Illegal port number.\n", optarg);
                 exit(EXIT_FAILURE);
             }
             options->port = (int) t;
 
             break;
+        }
         case ':':
         case 'h':
         case '?':
             usage();
             exit(EXIT_FAILURE);
         }
+    }
+}
+
+void usage(void) {
+    printf("Usage:\n");
+    return;
+}
+
+bool validate_options(const tinyhttpd_options *options) {
+    return true;
+}
+
+void free_options(tinyhttpd_options *options) {
+    if (options) {
+        /* Free the memory of bind addresses if exists. */
+        if (options->bindaddr_cnt > 0) {
+            for (int i = 0; i < options->bindaddr_cnt; i++) {
+                if (options->bindaddr[i]) {
+                    free(options->bindaddr[i]);
+                }
+            }
+        }
+        options->bindaddr_cnt = 0;
+        options->port = 0;
     }
 }

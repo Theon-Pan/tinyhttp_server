@@ -1,6 +1,7 @@
 #include "serverassert.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <signal.h>
 
 void _serverAssert(const char *astr, const char *file, int line) {
