@@ -155,12 +155,19 @@ static inline void sdssetalloc(sds s, size_t newlen) {
 
 sds sdsnewlen(const void *init, size_t initlen);
 sds sdsempty(void);
+sds sdsnew(const char *init);
 sds sdswrite(char *buf, size_t bufsize, char type, const char *init, size_t initlen);
 void sdsfree(sds s);
 void sdsfreevoid(void *s);
 sds sdsMakeRoomFor(sds s, size_t addlen);
 sds sdsMakeRoomForNonGreedy(sds s, size_t addlen);
 sds sdscatlen(sds s, const void *t, size_t len);
+sds sdscat(sds s, const char *t);
+sds sdstrim(sds s, const char *cset);
+sds sdscatsds(sds s, const_sds t);
+void sdsrange(sds s, ssize_t start, ssize_t end);
+void sdssubstr(sds s, size_t start, size_t len);
+
 
 sds sdscatvprintf(sds s, const char *fmt, va_list ap);
 #ifdef __GNUC__

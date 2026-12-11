@@ -1,5 +1,8 @@
-# Local VS Code settings may contain machine-specific paths.
-/.vscode/settings.json
+# IDE-generated files.
+/.vscode/
+/.idea/
+/.cache/
+compile_commands.json
 
 # Generated build files.
 /build/

@@ -19,10 +19,10 @@ void set_options(int argc, char *argv[], tinyhttpd_options *options) {
 
     int opt;
     int options_index = 0;
-    char *short_opts = "p:H:?h";
+    char *short_opts = "p:b:?h";
 
     const struct option long_options[] = {
-        {"hosts", required_argument, NULL, 'H'},
+        {"bind", required_argument, NULL, 'b'},
         {"port", required_argument, NULL, 'p'},
         {NULL, 0, NULL, 0}
     };
@@ -32,7 +32,7 @@ void set_options(int argc, char *argv[], tinyhttpd_options *options) {
         switch (opt) {
         case 0:
             break;
-        case 'H':
+        case 'b':
             if (strlen(optarg) <= 0) {
                 fprintf(stderr, "The binding address must be specified.\n");
                 usage();
@@ -86,8 +86,19 @@ void set_options(int argc, char *argv[], tinyhttpd_options *options) {
 }
 
 void usage(void) {
-    printf("Usage:\n");
-    return;
+    fprintf(stdout, "Usage: ./tinyhttpd2 [/path/to/tinyhttpd2.conf] [options] [-]\n");
+    fprintf(stdout, "       ./tinyhttpd2 - (read config from stdin)\n");
+    fprintf(stdout, "       ./tinyhttpd2 -v or --version\n");
+    fprintf(stdout, "       ./tinyhttpd2 -h or --help\n");
+    fprintf(stdout, "\n");
+    fprintf(stdout, "Example:\n");
+    fprintf(stdout, "       ./tinyhttpd2 (run the server with default conf)\n");
+    fprintf(stdout, "       echo 'maxmemory 128mb' | ./tinyhttpd2 -\n");
+    fprintf(stdout, "       ./tinyhttpd2 /etc/tinyhttpd2/8000.conf\n");
+    fprintf(stdout, "       ./tinyhttpd2 --port 8000\n");
+    fprintf(stdout, "       ./tinyhttpd2 /etc/mytinyhttpd2.conf --loglevel verbose -\n");
+    fprintf(stdout, "       ./tinyhttpd2 /etc/mytinyhttpd2.conf --loglevel verbose\n\n");
+    exit(0);
 }
 
 bool validate_options(const tinyhttpd_options *options) {
