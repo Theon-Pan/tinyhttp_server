@@ -98,6 +98,8 @@ void *ztrymalloc_usable(size_t size, size_t *usable);
 
 void *zrealloc_usable(void *ptr, size_t size, size_t *usable);
 
+__attribute__((malloc)) char *zstrdup(const char *s);
+
 #ifndef HAVE_MALLOC_SIZE
 size_t zmalloc_size(void *ptr);
 size_t zmalloc_usable_size(void *ptr);

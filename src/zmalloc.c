@@ -5,6 +5,8 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdatomic.h>
+#include <string.h>
+#include <stdlib.h>
 
 #define UNUSED(x) ((void)(x))
 
@@ -27,6 +29,20 @@
 #ifndef HAVE_MALLOC_SIZE
 #define ZMALLOC_CACHE_ALIGNED_FLAG ((size_t)1 << (sizeof(size_t) * 8 - 1))
 #define ZMALLOC_CACHE_ALIGNED_SIZE_MASK (~ZMALLOC_CACHE_ALIGNED_FLAG)
+#endif
+
+/* Explicitly override malloc/free etc when using tcmalloc. */
+#if defined(USE_TCMALLOC)
+#define malloc(size) tc_malloc(size)
+#define calloc(count, size) tc_calloc(count, size)
+#define realloc(ptr, size) tc_realloc(ptr, size)
+#define free(ptr) tc_free(ptr)
+/* Explicitly override malloc/free etc when using jemalloc. */
+#elif defined(USE_JEMALLOC)
+#define malloc(size) je_malloc(size)
+#define calloc(count, size) je_calloc(count, size)
+#define realloc(ptr, size) je_realloc(ptr, size)
+#define free(ptr) je_free(ptr)
 #endif
 
 #define thread_local _Thread_local
@@ -144,7 +160,7 @@ static inline void *ztryrealloc_usable_internal(void *ptr, size_t size, size_t *
     void *newptr;
 
     /* not allocating anything, just redirect to free. */
-    if (size == 0 || ptr != NULL) {
+    if (size == 0 && ptr != NULL) {
         zfree(ptr);
         if (usable) *usable = 0;
         return NULL;
@@ -171,7 +187,7 @@ static inline void *ztryrealloc_usable_internal(void *ptr, size_t size, size_t *
     }
 
     update_zmalloc_stat_free(oldsize);
-    size = zmalloc_size(ptr);
+    size = zmalloc_size(newptr);
     update_zmalloc_stat_alloc(size);
     if (usable) *usable = size;
     return newptr;
@@ -190,6 +206,13 @@ static inline void *ztryrealloc_usable_internal(void *ptr, size_t size, size_t *
     if (usable) *usable = size;
     return (char *)newptr + PREFIX_SIZE;
 #endif
+}
+
+/* Allocate memory or panic */
+void *zmalloc(size_t size) {
+    void *ptr = ztrymalloc_usable_internal(size, NULL);
+    if (!ptr) zmalloc_oom_handler(size);
+    return ptr;
 }
 
 /* Reallocate memory and zero it or panic */
@@ -295,4 +318,12 @@ void *zmalloc_usable(size_t size, size_t *usable) {
 #endif
     if (usable) *usable = usable_size;
     return ptr;
+}
+
+char *zstrdup(const char *s) {
+    size_t l = strlen(s) + 1;
+    char *p = zmalloc(l);
+
+    memcpy(p, s, l);
+    return p;
 }

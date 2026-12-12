@@ -286,6 +286,7 @@ sds sdscatlen(sds s, const void *t, size_t len) {
     s = sdsMakeRoomFor(s, len);
     if (s == NULL) return NULL;
     memcpy(s + curlen, t, len);
+    sdssetlen(s, curlen + len);
     s[curlen + len] = '\0';
     return s;
 }
@@ -444,7 +445,7 @@ void sdsrange(sds s, ssize_t start, ssize_t end) {
     if (start < 0) start = len + start;
     if (end < 0) end = len + end;
     newlen = (start > end) ? 0 : (end - start) + 1;
-    sdssubstr(s, start, len);
+    sdssubstr(s, start, newlen);
 }
 
 

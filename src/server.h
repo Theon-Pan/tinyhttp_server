@@ -1,13 +1,16 @@
-#ifndef __SERVER_H
-#define __SERVER_H
+#ifndef TINYHTTPD_SERVER_H
+#define TINYHTTPD_SERVER_H
 
 #include "options.h"
 #include "serverassert.h"
 #include "sds.h"
 
+#include <pthread.h>
+#include <stdatomic.h>
+#include <string.h>
+#include <sys/types.h>
 #include <syslog.h>
 #include <sys/time.h>
-#include <string.h>
 
 
 /* Log levels */
@@ -31,23 +34,33 @@ typedef enum { LOG_TIMESTAMP_LEGACY = 0,
 /* Static server configuration */
 #define LOG_MAX_LEN 1024
 
+
 struct tinyHttpdServer {
+    /* General */
+    pid_t pid;                          /* Main process pid. */
+    pthread_t main_thread_id;           /* Main thread id. */
+    char *configfile;                   /* Absolute config file path, or NULL. */
+    char *executable;                   /* Absolute executable file path. */
+    char **exec_argv;                   /* Executable argv vector (copy). */
     
     /* Configuration */
     int verbosity;                      /* Loglevel verbosity. */
-
+    
     /* Logging */
     char *logfile;                      /* Path of log file. */
     int syslog_enabled;                 /* Is sylog enabled? */
     int log_format;                     /* Print log in specific format. */
     int log_timestamp_format;           /* Timestamp format in log. */
-
+    
     /* time cache */
     time_t timezone;                    /* Cached timezone. As set by tzset(). */
     _Atomic int daylight_active;        /* Currently in daylight saving time. */
-
+    
 };
 
+/*--------------------------------------------------------------------------------------
+ * Extern  declarations
+ *--------------------------------------------------------------------------------------*/
 extern struct tinyHttpdServer server;
 
 #ifdef __GNUC__

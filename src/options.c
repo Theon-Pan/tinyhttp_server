@@ -7,19 +7,11 @@
 #include <string.h>
 #include <errno.h>
 
-void create_default_options(tinyhttpd_options *options) {
-    assert(options != NULL);
-
-    options->bindaddr_cnt = 0;
-    options->port = CONFIG_DEFAULT_PORT;   
-}
-
-void set_options(int argc, char *argv[], tinyhttpd_options *options) {
-    assert(options != NULL);
-
+sds get_options(int argc, char *argv[]) {
     int opt;
-    int options_index = 0;
+    int options_index = -1;
     char *short_opts = "p:b:?h";
+    sds options = sdsempty();
 
     const struct option long_options[] = {
         {"bind", required_argument, NULL, 'b'},
@@ -33,46 +25,39 @@ void set_options(int argc, char *argv[], tinyhttpd_options *options) {
         case 0:
             break;
         case 'b':
-            if (strlen(optarg) <= 0) {
-                fprintf(stderr, "The binding address must be specified.\n");
+            if (optarg == NULL || strlen(optarg) <= 0 || optarg[0] == '-') {
+                fprintf(stderr, "The binding address/addresses must be specified.\n");
                 usage();
                 exit(EXIT_FAILURE);
             }
-            char *optarg_copy = strdup(optarg);
-            if (!optarg_copy) {
-                perror("strdup binding addresses");
-                exit(EXIT_FAILURE);
-            }
-
-            /* Parse the binding addresses str with seperator whitespace. */
-            char *saveptr;
-            char *token = strtok_r(optarg_copy, " ", &saveptr);
-            int count = 0;
-            while (token != NULL && count < CONFIG_BINDADDR_MAX) {
-                options->bindaddr[count++] = strdup(token);
-                token = strtok_r(NULL, " ", &saveptr);
-            }
-            options->bindaddr_cnt = count;
-
-            /* Important! optarg_copy must be free. */
-            if (optarg_copy) {
-                free(optarg_copy);
-            }
+            if (sdslen(options)) options = sdscat(options, "\n");
+            options = sdscat(options, "bind");
+            options = sdscat(options, " ");
+            int binding_cnt = 0;
+            do {
+                int argv_idx = optind - 1;
+                options = sdscat(options, argv[argv_idx]);
+                options = sdscat(options, " ");
+            } while (binding_cnt < CONFIG_BINDADDR_MAX && optind < argc && argv[optind][0] != '-' && optind++);
 
             break;
         case 'p': {
             char *endptr;
-            if (strlen(optarg) <= 0) {
+            if (optarg == NULL || strlen(optarg) <= 0) {
                 fprintf(stderr, "The port must be specified.\n");
                 usage();
                 exit(EXIT_FAILURE);
             }
+
+            if (sdslen(options)) options = sdscat(options, "\n");
+            options = sdscat(options, "port");
+            options = sdscat(options, " ");
             long t = strtol(optarg, &endptr, 10);
             if (errno == ERANGE || errno == EINVAL || (optarg == endptr) || (t <= 0 || t > 65535)) {
                 fprintf(stderr, "Invalid option --port %s: Illegal port number.\n", optarg);
                 exit(EXIT_FAILURE);
             }
-            options->port = (int) t;
+            options = sdscatprintf(options, "%d", (int)t);
 
             break;
         }
@@ -83,6 +68,8 @@ void set_options(int argc, char *argv[], tinyhttpd_options *options) {
             exit(EXIT_FAILURE);
         }
     }
+    options = sdscat(options, "\n");
+    return options;
 }
 
 void usage(void) {
@@ -99,23 +86,4 @@ void usage(void) {
     fprintf(stdout, "       ./tinyhttpd2 /etc/mytinyhttpd2.conf --loglevel verbose -\n");
     fprintf(stdout, "       ./tinyhttpd2 /etc/mytinyhttpd2.conf --loglevel verbose\n\n");
     exit(0);
-}
-
-bool validate_options(const tinyhttpd_options *options) {
-    return true;
-}
-
-void free_options(tinyhttpd_options *options) {
-    if (options) {
-        /* Free the memory of bind addresses if exists. */
-        if (options->bindaddr_cnt > 0) {
-            for (int i = 0; i < options->bindaddr_cnt; i++) {
-                if (options->bindaddr[i]) {
-                    free(options->bindaddr[i]);
-                }
-            }
-        }
-        options->bindaddr_cnt = 0;
-        options->port = 0;
-    }
 }

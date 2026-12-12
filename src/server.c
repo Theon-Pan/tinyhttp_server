@@ -10,6 +10,10 @@
 #include <sys/time.h>
 #include <stdatomic.h>
 
+/*===================================== Global ===================================================*/
+
+/* Global vars */
+struct tinyHttpdServer server; /* Server global state. */
 
 /*===================================== Utility functions ========================================*/
 
@@ -166,14 +170,32 @@ void serverLogRaw(int level, const char *msg) {
 }
 
 __attribute__((weak)) int main(int argc, char *argv[]) {
-    if (argc <= 1) {
-        usage();
-        exit(EXIT_FAILURE);
+    int j;
+    /* Store the executable path and arguments in a safe place in order
+     * to be able to restart the server later. */
+    server.executable = getAbsolutePath(argv[0]);
+    server.exec_argv = zmalloc(sizeof(char *) * (argc + 1));
+    server.exec_argv[argc] = NULL;
+    for (j = 0; j < argc; j++) server.exec_argv[j] = zstrdup(argv[j]);
+    
+
+    /* If there are command line options, then parse them. */
+    if (argc >= 2) {
+        j = 1;
+        /* First arguments is the config file name? */
+        if (argv[1][0] != '-') {
+            /* Replace the config file in server.exec_argv with its absolute path. */
+            server.configfile = getAbsolutePath(argv[1]);
+            zfree(server.exec_argv[1]);
+            server.exec_argv[1] = zstrdup(server.configfile);
+            j = 2; // Skip this arg when parsing options.
+        }
+        sds options = get_options(argc, argv);
+
+        printf("%s", options);
+        
     }
 
-    tinyhttpd_options options = {0};
-    create_default_options(&options);
-    set_options(argc, argv, &options);
 
     
 }
